@@ -48,6 +48,11 @@ void MD_Menu::setMenuWrap(bool bSet)  { if (bSet) { SET_FLAG(F_MENUWRAP); } else
 void MD_Menu::setAutoStart(bool bSet) { if (bSet) { SET_FLAG(F_AUTOSTART); } else { CLEAR_FLAG(F_AUTOSTART); } };
 void MD_Menu::setTimeout(uint32_t t) { _timeout = t; };
 
+MD_Menu::mnuId_t MD_Menu::getMenuLevel(void)
+{
+  return _currMenu;
+}
+
 void MD_Menu::timerStart(void)
 {
   _timeLastKey = millis();

@@ -592,6 +592,13 @@ public:
   */
   void setUserDisplayCallback(cbUserDisplay cbDisp);
 
+  /**
+   * Get the current Menu Level
+   * 
+   * \return The current Menu level.
+   */
+  mnuId_t getMenuLevel(void);
+
   /** @} */
   //--------------------------------------------------------------
   /** \name List utility methods.

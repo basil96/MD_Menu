@@ -72,8 +72,10 @@ tree is equal to three.
 #define MD_PRINTX(s, v)   ///< Library debugging output macro
 #endif
 
-const char FLD_PROMPT[] = ":";   ///< Prompt separator between input field label and left delimiter
-const char FLD_DELIM_L[] = "[";  ///< Left delimiter for variable field input
+const char FLD_PROMPT_VIEW[] = " :";  ///< Prompt separator between input field label and left delimiter while viewing the input
+const char FLD_PROMPT_EDIT[] = "*:";  ///< Prompt separator between input field label and left delimiter while editing the input
+const char FLD_DELIM_L_VIEW[] = " ";  ///< Left delimiter for variable field input while viewing the input (blank)
+const char FLD_DELIM_L_EDIT[] = "[";  ///< Left delimiter for variable field input while editing the input
 const char FLD_DELIM_R[] = "]";  ///< Right delimiter for variable field input
 const char MNU_DELIM_L[] = "<";  ///< Left delimiter for menu option label
 const char MNU_DELIM_R[] = ">";  ///< Right delimiter for menu option label
@@ -88,7 +90,7 @@ const char FLOAT_DECIMALS = 2;       ///< Number of float decimals implied in ui
 const char ENGU_DECIMALS = 3;        ///< Number of engineering units decimals implied in uint32_t value
 const uint8_t ENGU_RANGE = 18;       ///< Symmetrical range of power prefixes from 10^-ENGU_RANGE to 10^+ENGU_RANGE
 
-#define INP_PRE_SIZE(mi)  (strlen(mi->label) + strlen(FLD_PROMPT) + strlen(FLD_DELIM_L))  ///< Size of text pre variable display
+#define INP_PRE_SIZE(mi)  (strlen(mi->label) + strlen(FLD_PROMPT_VIEW) + strlen(FLD_DELIM_L_VIEW))  ///< Size of text pre variable display
 #define INP_POST_SIZE(mi) (strlen(FLD_DELIM_R))  ///< Size of text after variable display
 
 // Global options and flags management

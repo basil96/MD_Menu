@@ -653,6 +653,8 @@ private:
   value_t *_pValue;  ///< Pointer to the user provided data buffer
   value_t _V;        ///< Copy of the value being edited
 
+  bool _viewInput;  ///< true if viewing current input value, false if editing
+
   // static buffers for find functions, keep accessible copies of data in PROGMEM
   mnuId_t     _currMenu;                ///< Index of current menu displayed in the stack
   mnuHeader_t _mnuStack[MNU_STACK_SIZE];///< Stacked trail of menus being executed

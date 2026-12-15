@@ -16,7 +16,8 @@ MD_Menu::MD_Menu(cbUserNav cbNav, cbUserDisplay cbDisp,
                 _mnuHdr(mnuHdr), _mnuHdrCount(mnuHdrCount),
                 _mnuItm(mnuItm), _mnuItmCount(mnuItmCount),
                 _mnuInp(mnuInp), _mnuInpCount(mnuInpCount),
-                _timeout(0), _options(0)
+                _timeout(0), _options(0),
+                _viewInput(false)
 {
   setUserNavCallback(cbNav);
   setUserDisplayCallback(cbDisp);
@@ -193,8 +194,16 @@ void MD_Menu::strPreamble(char *psz, mnuInput_t *mInp)
 // Create the start to a variable CB_DISP
 {
   strcpy(psz, mInp->label);
-  strcat(psz, FLD_PROMPT);
-  strcat(psz, FLD_DELIM_L);
+  if (_viewInput)
+  {
+    strcat(psz, FLD_PROMPT_VIEW);
+    strcat(psz, FLD_DELIM_L_VIEW);
+  }
+  else
+  {
+    strcat(psz, FLD_PROMPT_EDIT);
+    strcat(psz, FLD_DELIM_L_EDIT);
+  }
 }
 
 void MD_Menu::strPostamble(char *psz, mnuInput_t *mInp)
@@ -720,7 +729,7 @@ bool MD_Menu::processRun(userNavAction_t nav, mnuInput_t *mInp, bool rtfb)
     else   // confirmation required
     {
       char sz[INP_PRE_SIZE(mInp) + INP_POST_SIZE(mInp) + 1];
-      strcpy(sz, FLD_DELIM_L);
+      strcpy(sz, FLD_DELIM_L_VIEW);
       strcat(sz, mInp->label);
       strcat(sz, FLD_DELIM_R);
       _cbDisp(DISP_L1, sz);
@@ -800,6 +809,7 @@ bool MD_Menu::processExt(userNavAction_t nav, mnuInput_t* mInp, bool init, bool 
 void MD_Menu::handleInput(bool bNew)
 {
   bool ended = false;
+  bool retToMenu = false;
   uint16_t incDelta = 1;
   mnuItem_t *mi;
   mnuInput_t *me;
@@ -814,7 +824,10 @@ void MD_Menu::handleInput(bool bNew)
       ended = true;
     else
     {
-      SET_FLAG(F_INEDIT);
+      if (!_viewInput)
+      {
+        SET_FLAG(F_INEDIT);
+      }
       timerStart();
 
       switch (me->action)
@@ -824,8 +837,8 @@ void MD_Menu::handleInput(bool bNew)
       case INP_INT:   ended = processInt(NAV_NULL, me, mi->action == MNU_INPUT_FB, incDelta);   break;
       case INP_FLOAT: ended = processFloat(NAV_NULL, me, mi->action == MNU_INPUT_FB, incDelta); break;
       case INP_ENGU:  ended = processEng(NAV_NULL, me, mi->action == MNU_INPUT_FB, incDelta);   break;
-      case INP_RUN:   ended = processRun(NAV_NULL, me, mi->action == MNU_INPUT_FB);             break;
-      case INP_EXT:   ended = processExt(NAV_NULL, me, true, mi->action == MNU_INPUT_FB);       break;
+      case INP_RUN:   ended = processRun(NAV_NULL, me, mi->action == MNU_INPUT_FB);       retToMenu = true; break;
+      case INP_EXT:   ended = processExt(NAV_NULL, me, true, mi->action == MNU_INPUT_FB); retToMenu = true; break;
       }
     }
   }
@@ -849,16 +862,20 @@ void MD_Menu::handleInput(bool bNew)
       case INP_INT:   ended = processInt(nav, me, mi->action == MNU_INPUT_FB, incDelta);   break;
       case INP_FLOAT: ended = processFloat(nav, me, mi->action == MNU_INPUT_FB, incDelta); break;
       case INP_ENGU:  ended = processEng(nav, me, mi->action == MNU_INPUT_FB, incDelta);   break;
-      case INP_RUN:   ended = processRun(nav, me, mi->action == MNU_INPUT_FB);             break;
-      case INP_EXT:   ended = processExt(nav, me, false, mi->action == MNU_INPUT_FB);      break;
+      case INP_RUN:   ended = processRun(nav, me, mi->action == MNU_INPUT_FB);        retToMenu = true; break;
+      case INP_EXT:   ended = processExt(nav, me, false, mi->action == MNU_INPUT_FB); retToMenu = true; break;
       }
     }
   }
 
   if (ended)
   {
+    _viewInput = true;
     CLEAR_FLAG(F_INEDIT);
-    handleMenu(true);
+    if (retToMenu)
+      handleMenu(true);
+    else
+      handleInput(true);
   }
 }
 
@@ -900,43 +917,80 @@ void MD_Menu::handleMenu(bool bNew)
           update = true;
         }
       } while ((mi = loadItem(_mnuStack[_currMenu].idItmCurr)) == nullptr);
+      if (mi->action == MNU_INPUT || mi->action == MNU_INPUT_FB)
+      {
+        _viewInput = true;
+        handleInput(true);
+        update = false; // override update of DISP_L1
+      }
       break;
 
     case NAV_INC:
-    do
-    {
-      if (_mnuStack[_currMenu].idItmCurr < _mnuStack[_currMenu].idItmEnd)
+      // md_prints("^^ NAV_INC...");
+      do
       {
-        _mnuStack[_currMenu].idItmCurr++;
-        update = true;
-      }
-      else if (TEST_FLAG(F_MENUWRAP))
+        if (_mnuStack[_currMenu].idItmCurr < _mnuStack[_currMenu].idItmEnd)
+        {
+          _mnuStack[_currMenu].idItmCurr++;
+          update = true;
+        }
+        else if (TEST_FLAG(F_MENUWRAP))
+        {
+          _mnuStack[_currMenu].idItmCurr = _mnuStack[_currMenu].idItmStart;
+          update = true;
+        }
+      } while ((mi = loadItem(_mnuStack[_currMenu].idItmCurr)) == nullptr);
+      if (mi->action == MNU_INPUT || mi->action == MNU_INPUT_FB)
       {
-        _mnuStack[_currMenu].idItmCurr = _mnuStack[_currMenu].idItmStart;
-        update = true;
+        _viewInput = true;
+        handleInput(true);
+        update = false; // override update of DISP_L1
       }
-    } while ((mi = loadItem(_mnuStack[_currMenu].idItmCurr)) == nullptr);
-    break;
+      break;
 
     case NAV_SEL:
       {
+        // md_prints("^^ NAV_SEL...");
         mi = loadItem(_mnuStack[_currMenu].idItmCurr);
 
         switch (mi->action)
         {
         case MNU_MENU:
+          // md_prints("^^ NAV_SEL: case MNU_MENU");
           if (_currMenu < MNU_STACK_SIZE - 1)
           {
+            // md_prints("^^ NAV_SEL: _currMenu++");
             _currMenu++;
             loadMenu(mi->actionId);
+            // If the child action is an input, load the input directly as view-only
+            if (_mnuStack[_currMenu].idItmCurr == 0)
+            {
+              _mnuStack[_currMenu].idItmCurr = _mnuStack[_currMenu].idItmStart;
+              // md_print("  menu item's idItmCurr was 0, but is now: ", _mnuStack[_currMenu].idItmCurr);
+            }
+            mi = loadItem(_mnuStack[_currMenu].idItmCurr);
+            // md_print("mi->actionId = ", mi->actionId);
+            // md_print("mi->action   = ", mi->action);
+            if ((mi->action == MNU_INPUT || mi->action == MNU_INPUT_FB) && loadInput(mi->actionId) != nullptr)
+            {
+              // md_prints("^^ NAV_SEL: handling input..");
+              _viewInput = true;
+              handleInput(true);
+              break;
+            }
+            // md_prints("^^ NAV_SEL: handling menu..");
             handleMenu(true);
           }
           break;
 
         case MNU_INPUT:
         case MNU_INPUT_FB:
+          // md_prints("^^ NAV_SEL: case MNU_INPUT*");
           if (loadInput(mi->actionId) != nullptr)
+          {
+            _viewInput = false;
             handleInput(true);
+          }
           else
             MD_PRINTS("\nInput definition not found");
           break;
@@ -945,9 +999,15 @@ void MD_Menu::handleMenu(bool bNew)
       break;
 
     case NAV_ESC:
+      // md_prints("^^ NAV_ESC...");
       if (_currMenu == 0)
       {
         CLEAR_FLAG(F_INMENU);
+      }
+      else if (!_viewInput)
+      {
+        _viewInput = true;
+        handleInput(true);
       }
       else
       {
